@@ -29,7 +29,7 @@ int *generate_permutation(int size)
         return NULL;
 
     for (i = 0; i < size; i++)
-        permutation[i] = i;
+        permutation[i] = i + 1;
 
     for (i = size - 1; i > 0; i--) {
         int j = rand() % (i + 1);
