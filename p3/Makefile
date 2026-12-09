@@ -38,6 +38,11 @@ exercises: all
 	./exercise2 --size 1 --key 1 --generator uniform --order unsorted --method linear
 	./exercise3 --min-size 100 --max-size 500 --size_incr 100 --n_perms 5 --n_keys 10 --generator uniform --order unsorted --method linear --output resultados.dat
 
+exercises_valgrind: all
+	valgrind --leak-check=full ./exercise1 --keys 10 --max 100 --generator uniform
+	valgrind --leak-check=full ./exercise2 --size 1 --key 1 --generator uniform --order unsorted --method linear
+	valgrind --leak-check=full ./exercise3 --min-size 100 --max-size 500 --size_incr 100 --n_perms 5 --n_keys 10 --generator uniform --order unsorted --method linear --output resultados.dat
+
 apartado5: all
 	mkdir -p experimentos
 	./exercise3 --min-size 1000 --max-size 10000 --size_incr 1000 --n_perms 100 --n_keys 10000 --generator uniform --order sorted --method linear --output experimentos/uniform_sorted_linear.dat
