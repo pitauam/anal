@@ -15,6 +15,8 @@
 #include <time.h>
 #include <stdlib.h>
 #include <stdio.h> /*para fopen*/
+#include <limits.h> /*  Necesario para INT_MAX */
+#include <stdint.h> /*  Necesario para SIZE_MAX */
 
 /***************************************************/
 /* Function: average_search_time Date:  30/11/26   */
@@ -29,8 +31,14 @@ short average_search_time(pfunc_search method,
                           int n_keys,
                           PTIME_AA ptime)
 {
+  /* Validacion completa de argumentos, politica de orden y punteros */
   if (!method || (order != SORTED && order != NOT_SORTED) ||
       size <= 0 || n_perms <= 0 || !generator || n_keys <= 0 || !ptime) {
+    return ERR;
+  }
+
+  /*  Verificamos que las reservas de memoria no desborden size_t */
+  if ((size_t)n_perms > SIZE_MAX / sizeof(PDICT) || (size_t)n_keys > SIZE_MAX / sizeof(int)) {
     return ERR;
   }
 
@@ -55,7 +63,7 @@ short average_search_time(pfunc_search method,
   }
 
   /* 2 y 3. Reservar diccionarios e insertar cada permutacion */
-  dicts = (PDICT *)calloc(n_perms, sizeof(PDICT));
+  dicts = (PDICT *)calloc((size_t)n_perms, sizeof(PDICT));
   if (!dicts) {
     for (i = 0; i < n_perms; i++) {
       free(array[i]);
@@ -66,6 +74,7 @@ short average_search_time(pfunc_search method,
 
   for (i = 0; i < n_perms; i++) {
     dicts[i] = init_dictionary(size, order);
+    /* Si falla la creacion o insercion masiva, liberamos todos los recursos previos */
     if (!dicts[i] || massive_insertion_dictionary(dicts[i], array[i], size) == ERR) {
       for (k = 0; k < n_perms; k++) {
         free_dictionary(dicts[k]);
@@ -78,7 +87,7 @@ short average_search_time(pfunc_search method,
   }
 
   /* 4. Reservar y generar n_keys claves de busqueda */
-  keys = (int *)calloc(n_keys, sizeof(int));
+  keys = (int *)calloc((size_t)n_keys, sizeof(int));
   if (!keys) {
     for (i = 0; i < n_perms; i++) {
       free_dictionary(dicts[i]);
@@ -89,6 +98,7 @@ short average_search_time(pfunc_search method,
     return ERR;
   }
 
+  /* Generamos la secuencia de claves de consulta en [1, size] */
   generator(keys, n_keys, size);
 
   /* 5 y 6. Cronometrar las busquedas y acumular OBs */
@@ -104,9 +114,12 @@ short average_search_time(pfunc_search method,
     return ERR;
   }
 
+  /* Buscamos las n_keys claves en cada uno de los n_perms diccionarios */
   for (i = 0; i < n_perms; i++) {
     for (j = 0; j < n_keys; j++) {
       obs = search_dictionary(dicts[i], keys[j], &pos, method);
+      /* Como cada diccionario contiene {1..size} y keys[j] esta en [1..size],
+       * toda busqueda debe ser exitosa (pos != NOT_FOUND) y sin error */
       if (obs == ERR || pos == NOT_FOUND) {
         free(keys);
         for (k = 0; k < n_perms; k++) {
@@ -118,6 +131,7 @@ short average_search_time(pfunc_search method,
         return ERR;
       }
 
+      /* Registramos minimo y maximo de OB observados en una busqueda */
       if (i == 0 && j == 0) {
         min_obs = obs;
         max_obs = obs;
@@ -148,8 +162,11 @@ short average_search_time(pfunc_search method,
 
   /* 7. Rellenar ptime */
   ptime->size = size;
-  ptime->n_elems = (int)total_searches;
-  ptime->time = ((double)(fin - inicio) / CLOCKS_PER_SEC) / (double)total_searches;
+  /*  Evita truncamiento con signo si total_searches supera INT_MAX */
+  ptime->n_elems = (total_searches > INT_MAX) ? INT_MAX : (int)total_searches;
+  ptime->time = (fin >= inicio)
+      ? ((double)(fin - inicio) / CLOCKS_PER_SEC) / (double)total_searches
+      : 0.0;
   ptime->average_ob = (double)total_obs / (double)total_searches;
   ptime->min_ob = min_obs;
   ptime->max_ob = max_obs;
@@ -181,6 +198,7 @@ short generate_search_times(pfunc_search method,
                             pfunc_key_generator generator,
                             int n_keys)
 {
+  /* Validacion de parametros de entrada y rango [min_size, max_size] */
   if (!method || (order != SORTED && order != NOT_SORTED) || !file ||
       min_size <= 0 || max_size <= 0 || size_incr <= 0 ||
       n_perms <= 0 || !generator || n_keys <= 0 || min_size > max_size) {
@@ -192,26 +210,38 @@ short generate_search_times(pfunc_search method,
   int i = 0;
   PTIME_AA table = NULL;
   short status = OK;
+  long long n_times_ll = 0;
 
-  n_times = ((max_size - min_size) / size_incr) + 1;
+  /*  Calculo seguro de la cantidad de tamanos a evaluar */
+  n_times_ll = (((long long)max_size - (long long)min_size) / (long long)size_incr) + 1;
+  if (n_times_ll <= 0 || n_times_ll > INT_MAX || (size_t)n_times_ll > SIZE_MAX / sizeof(TIME_AA)) {
+    return ERR;
+  }
+  n_times = (int)n_times_ll;
 
-  table = (PTIME_AA)calloc(n_times, sizeof(TIME_AA));
+  /* Reservamos la tabla de mediciones */
+  table = (PTIME_AA)calloc((size_t)n_times, sizeof(TIME_AA));
   if (!table) {
     return ERR;
   }
 
   current_size = min_size;
 
-  for (i = 0; current_size <= max_size; i++) {
+  /* Ejecutamos average_search_time para cada tamano de la secuencia */
+  for (i = 0; i < n_times && current_size <= max_size; i++) {
     status = average_search_time(method, order, current_size, n_perms,
                                  generator, n_keys, &table[i]);
     if (status == ERR) {
       free(table);
       return ERR;
     }
+    if (current_size > INT_MAX - size_incr) {
+      break;
+    }
     current_size += size_incr;
   }
 
+  /* Guardamos la tabla en fichero y liberamos memoria */
   status = save_time_table(file, table, n_times);
 
   free(table);
@@ -226,6 +256,7 @@ short generate_search_times(pfunc_search method,
 /***************************************************/
 short save_time_table(char *file, PTIME_AA ptime, int n_times)
 {
+  /* Validacion de parametros */
   if (!file || !ptime || n_times <= 0) {
     return ERR;
   }
@@ -238,6 +269,7 @@ short save_time_table(char *file, PTIME_AA ptime, int n_times)
     return ERR;
   }
 
+  /* Escribimos 5 columnas separadas por espacios: size, time, average_ob, max_ob, min_ob */
   for (i = 0; i < n_times; i++) {
     if (fprintf(f, "%d %.10e %.2f %d %d\n",
                 ptime[i].size,
@@ -250,6 +282,7 @@ short save_time_table(char *file, PTIME_AA ptime, int n_times)
     }
   }
 
+  /*  Verificamos el cierre correcto del fichero */
   if (fclose(f) != 0) {
     return ERR;
   }

@@ -8,17 +8,19 @@
   #define OK (!(ERR))
 #endif
 
-/* type definitions */
+/* Punteros a funcion de ordenacion y de seleccion de pivote */
 typedef int (* pfunc_sort)(int*, int, int);
 typedef int (* pfunc_pivot)(int*, int, int, int*);
 
-/* Functions */
-
+/* Algoritmos iterativos (P1) */
 int BubbleSort(int* array, int ip, int iu);
 int InsertSort(int* array, int ip, int iu);
+
+/* MergeSort (P2) */
 int MergeSort(int* array, int ip, int iu);
 int merge(int* array, int ip, int iu, int im);
 
+/* QuickSort y funciones auxiliares (P2) */
 int QuickSort_min(int* array, int ip, int iu);
 int QuickSort_mean(int* array, int ip, int iu);
 int QuickSort_median(int* array, int ip, int iu);
