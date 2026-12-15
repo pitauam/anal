@@ -18,20 +18,23 @@
 /* Authors:     Santiago Pita                      */
 /*                                                 */
 /* Rutine that generates a random number           */
-/* between two given numbers                       */
+/* between two given numbers [inf, sup]            */
 /*                                                 */
 /* Input:                                          */
 /* int inf: lower limit                            */
 /* int sup: upper limit                            */
 /* Output:                                         */
-/* int: random number                              */
+/* int: random number or ERR if invalid range      */
 /***************************************************/
 int random_num(int inf, int sup)
 {
-  if (sup < inf || RAND_MAX < (sup-inf)) {
+  /* Comprobamos limites validos y que el rango no supere RAND_MAX */
+  /* Casting a (long) para evitar overflow entero si sup - inf > INT_MAX */
+  if (sup < inf || (long)RAND_MAX < ((long)sup - (long)inf)) {
     return ERR;
   }
 
+  /* (sup - inf + 1) es la cantidad de numeros enteros en el intervalo cerrado */
   return inf + rand() % (sup - inf + 1);
 }
 
@@ -42,10 +45,10 @@ int random_num(int inf, int sup)
 /* Rutine that generates a random permutation      */
 /*                                                 */
 /* Input:                                          */
-/* int n: number of elements in the permutation    */
+/* int N: number of elements in the permutation    */
 /* Output:                                         */
 /* int *: pointer to integer array                 */
-/* that contains the permitation                   */
+/* that contains the permutation                   */
 /* or NULL in case of error                        */
 /***************************************************/
 int* generate_perm(int N)
@@ -60,27 +63,31 @@ int* generate_perm(int N)
   }
   
   array = (int*)calloc(N, sizeof(int));
-  if (!array){
-    /*error*/
+  if (!array) {
+    /* error de memoria */
     return NULL;
   }
   
-  for (i = 0; i < N; i++)
-  {
+  /* Inicializamos el array ordenado con valores del 1 al N */
+  for (i = 0; i < N; i++) {
     array[i] = i + 1;
   }
 
-  for (i = 0; i < N; i++)
-  {
-    random = random_num(i + 1,N);
-    if (random == ERR){
+  /* Algoritmo de mezcla de Fisher-Yates:
+   * En cada paso i elegimos una posicion aleatoria entre i y N-1 e intercambiamos */
+  /* Iteramos hasta N - 1 (el ultimo elemento ya queda fijado) y llamamos
+   * directamente a random_num(i, N - 1) para trabajar en indices 0..N-1 sin restar 1 */
+  for (i = 0; i < N - 1; i++) {
+    random = random_num(i, N - 1);
+    if (random == ERR) {
       free(array);
       return NULL;
     }
-    /*intercambiar perm[i] con perm[random_num(i, N)*/
+
+    /* intercambiar array[i] con array[random] */
     temp = array[i];
-    array[i] = array[random - 1];
-    array[random - 1] = temp;
+    array[i] = array[random];
+    array[random] = temp;
   }
 
   return array;
@@ -99,47 +106,36 @@ int* generate_perm(int N)
 /* Output:                                         */
 /* int**: Array of pointers to integer that point  */
 /* to each of the permutations                     */
-/* NULL en case of error                           */
+/* NULL in case of error                           */
 /***************************************************/
-
-
 int** generate_permutations(int n_perms, int N)
 {
   int i = 0;
   int j = 0;
-  int **matrix;
-  matrix = NULL;
+  int **matrix = NULL;
+
   if (N <= 0 || n_perms <= 0) {  
     return NULL;
   }
 
+  /* Reservamos el array de punteros a cada permutacion */
   matrix = (int**)calloc(n_perms, sizeof(int*));
-  if (!matrix){
+  if (!matrix) {
     return NULL;
   }
 
-  for (i = 0; i < n_perms; i++)
-  {
-    /*
-    matrix[i] = (int*)calloc(1, sizeof(int));
-    if (!matrix[i]){
-      for (j = i; j >= 0; j--)
-      {
-        free(matrix[j]);
-      }
-      free(matrix);
-      return NULL;
-    }*/
-
+  /* Generamos cada permutacion; si falla una, liberamos las anteriores (rollback) */
+  for (i = 0; i < n_perms; i++) {
+    /* Eliminado bloque antiguo comentado que ensuciaba el bucle */
     matrix[i] = generate_perm(N);
-    if (!matrix[i]){
-      for (j = 0; j < i; j++)
-      {
+    if (!matrix[i]) {
+      for (j = 0; j < i; j++) {
         free(matrix[j]);
       }
       free(matrix);
       return NULL;
     }
   }
+
   return matrix; 
 }
