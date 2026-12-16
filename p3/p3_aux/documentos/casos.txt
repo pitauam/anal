@@ -1,0 +1,3 @@
+Si el examen es solo de búsqueda (search.c, diccionario, bin_search, lin_search, QuickSearch): abre p3 normal. Tiene menos archivos y cero distracciones de ordenación.
+
+Si el examen es de ordenación o mezcla P2 + P3 (sorting.c, QuickSort, MergeSort, distribuciones perm/uniform/potential): abre p3_aux limpia (o p2 si no usa generadores de P3). Te ahorras 15 minutos de conectar .h y Makefile.

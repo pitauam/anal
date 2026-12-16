@@ -1,0 +1,3 @@
+mkdir EXAMEN_grupo_nombre_apellidos
+cp *.c *.h Makefile *.gp *.log *.png Comentarios.txt EXAMEN_grupo_nombre_apellidos/
+tar -czvf EXAMEN_grupo_nombre_apellidos.tar.gz EXAMEN_grupo_nombre_apellidos/

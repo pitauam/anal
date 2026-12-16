@@ -37,6 +37,8 @@ exercise3: exercise3.c gen.o times.o search.o permutations.o gen.h times.h searc
 clean:
 	rm -f *.o $(PROGRAMS)
 	rm -f experimentos/*.dat experimentos/*.png resultados.dat
+	rm -f *.log *.png coment.txt
+	rm -f *.o exercise1 exercise2 exercise3
 
 # Ejecucion completa del examen (genera Qsperm.log, Qsun.log, Qspo.log, fit.log y las 2 graficas)
 examen: exercise2
