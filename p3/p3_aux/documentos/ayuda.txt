@@ -1,0 +1,66 @@
+Minutos 0–3 — Lee el enunciado buscando solo 4 datos:¿Es de ordenación (sorting.c) o de búsqueda (search.c)?¿Qué firma exacta piden? (Nombre de la función, argumentos y qué devuelve: casi siempre devuelve el número de OB o ERR).¿Qué parámetros de experimento piden? (min, max, incr, n_perms/n_keys, generador y flag -O2 o -O3 en el Makefile).¿Qué nombre piden para el .tar.gz o .zip final?
+
+Minutos 3–10 — No escribas desde cero: clona una función que ya funciona:Copia QuickSort_median (si es de ordenación) o bin_search / lin_search (si es de búsqueda) justo debajo en el mismo .c, cámbiale el nombre al que pide el examen y declara su prototipo en el .h antes del #endif.Regla de oro: Compila (make) antes de tocar la lógica. Si ya compila con tu función clonada, tienes asegurada la estructura, los tipos y el Makefile.
+
+Minutos 10–25 — Modifica solo la lógica mínima:Cambia únicamente lo que pide el enunciado (el pivote, el criterio de comparación, el umbral de corte o la llamada recursiva).Vuelve a compilar (make) y pasa una prueba rápida de 1 segundo (con n_times = 5 o 10) para verificar que no da Segmentation Fault ni bucle infinito.
+
+Minutos 25–40 — Lanza el experimento real y las gráficas:Ejecuta con los tamaños reales del enunciado para sacar el .log.Adapta tu .gp cambiando solo el nombre del .log de entrada, el .png de salida y la función del fit.
+
+Si algo se rompe y quedan menos de 10 minutos:Si el programa da Segmentation Fault o no termina: Revisa los casos base (if (ip >= iu) return 0; en ordenación, o if (ip > iu) { *ppos = NOT_FOUND; return 0; } en búsqueda) y que en cada llamada recursiva el intervalo se haga estrictamente más pequeño (pos - 1 y pos + 1).
+
+Si el código nuevo no llega a compilar: No entregues un proyecto que no compila. Comenta la llamada nueva o deja una versión simplificada que compile y genere los .log para poder pintar las gráficas y responder a la teoría.
+
+Mapa rápido de tu propia carpeta (p3_aux)Para no perder tiempo buscando qué hay en cada archivo ni qué argumentos lleva cada función:ArchivoQué contieneFunciones y firmas clave que puedes reutilizarsorting.h / sorting.cOrdenación (P1 y P2)InsertSort(array, ip, iu), BubbleSort(array, ip, iu), MergeSort(array, ip, iu), QuickSort_median(array, ip, iu), partition(array, ip, iu, &pos, pivot_median)search.h / search.cDiccionario y búsqueda (P3)bin_search(table, F, L, key, &pos), lin_search(...), lin_auto_search(...), search_dictionary(pdict, key, &pos, method)permutations.h / .cArrays de entrada (P1–P3)random_num(inf, sup), generate_perm(keys, N), generate_uniform(keys, N), generate_potential(keys, N)gen.h / gen.cClaves de búsqueda (P3)uniform_key_generator(keys, n_keys, max), potential_key_generator(...), gaussian_key_generator(...)times.h / times.cMedición de tiempos y OBgenerate_sorting_times(method, gen, file, min, max, incr, n_perms)generate_search_times(method, order, file, min, max, incr, n_perms, key_gen, n_keys)exercise2.cMain de ordenaciónLanza generate_sorting_times con -num_min -num_max -incr -n_times -outputFile [-generator]exercise3.cMain de búsquedaLanza generate_search_times con --min-size --max-size --size_incr --n_perms --n_keys --generator --order --method --output3.
+
+Los 4 arquetipos clásicos de examen en AA (y cómo resolver cada uno)Casi todos los exámenes históricos de la UAM son una variación directa de uno de estos cuatro esquemas:
+
+Arquetipo A: Ordenar de mayor a menor (quicksort_inv / partition_inv, Examen 2017–2018)Qué piden: Modificar partition y QuickSort para ordenar en orden descendente sin dar la vuelta al array al final.Qué hay que cambiar: En partition_inv, cambia if (array[i] < piv_val) por if (array[i] > piv_val) (y si usas mediana de tres, invierte las desigualdades en pivot_median_inv o usa pivot_mean/pivot_min).Qué responder en teoría: La complejidad asintótica y el número de OBs son idénticos al QuickSort ascendente ($\Theta(N \log N)$ en caso medio sobre permutaciones, $\Theta(N^2)$ en caso peor), porque invertir el criterio de comparación es simétrico sobre datos aleatorios.
+
+Arquetipo B: Eliminar recursión de cola en QuickSort (quicksort_src, Examen 2015–2016)Qué piden: Sustituir una de las dos llamadas recursivas de QuickSort por un bucle while (ip < iu), llamando recursivamente solo sobre el subvector más pequeño y actualizando ip o iu para el mayor.Código listo para sorting.c:Cint QuickSort_src(int *array, int ip, int iu) {
+    int pos, ob_part, ob_rec, count_ob = 0;
+    if (!array || ip < 0 || iu < -1) return ERR;
+
+    while (ip < iu) {
+        ob_part = partition(array, ip, iu, &pos, pivot_median);
+        if (ob_part == ERR) return ERR;
+        count_ob += ob_part;
+
+        /* Llamamos recursivamente SOLO sobre la mitad con MENOS elementos */
+        if (pos - ip < iu - pos) {
+            ob_rec = QuickSort_src(array, ip, pos - 1);
+            if (ob_rec == ERR) return ERR;
+            count_ob += ob_rec;
+            ip = pos + 1; /* La mitad grande se resuelve en el while */
+        } else {
+            ob_rec = QuickSort_src(array, pos + 1, iu);
+            if (ob_rec == ERR) return ERR;
+            count_ob += ob_rec;
+            iu = pos - 1; /* La mitad grande se resuelve en el while */
+        }
+    }
+    return count_ob;
+}
+Qué responder en teoría: El número de comparaciones (OB) no varía ($\Theta(N \log N)$ en caso medio, $\Theta(N^2)$ en caso peor), pero el espacio en pila de recursión pasa de $\Theta(N)$ a $\Theta(\log N)$ incluso en el peor caso (evitando Stack Overflow cuando el vector está ordenado), porque cada llamada recursiva reduce el tamaño al menos a la mitad.
+
+Arquetipo C: QuickSort híbrido con corte por tamaño o profundidad (introsort / QuickSort + InsertSort)Qué piden: Cuando el subvector actual sea pequeño (iu - ip + 1 <= K) o la profundidad prof <= 0, dejar de dividir y llamar a InsertSort o MergeSort.Qué hay que cambiar: Justo antes de llamar a partition, añadir:Cif (iu - ip + 1 <= UMBRAL) {
+    return InsertSort(array, ip, iu);
+}
+Qué responder en teoría: Con InsertSort para subvectores pequeños ($K \approx 10\text{–}32$) se reduce el tiempo real de CPU porque se evita la sobrecarga de llamadas recursivas y particiones en arrays diminutos donde InsertSort es casi lineal ($\Theta(N)$). Con MergeSort al superar profundidad $\lfloor \log_2 N \rfloor$ (introsort), se garantiza cota superior $\Theta(N \log N)$ en el caso peor.
+
+Arquetipo D: Búsqueda sobre partición (QuickSearch, Examen 2021–2022) o cambio de distribución (generate_potential)Qué piden: Buscar una clave llamando a partition y bajando solo por el lado izquierdo o derecho según key < table[pos], o medir QuickSort con claves repetidas (generate_potential).Qué responder en teoría:QuickSearch tiene complejidad media $\Theta(N)$ ($N + N/2 + N/4 + \dots \approx 2N$, con constante $\approx 3{,}39\,N$) y caso peor $\Theta(N^2)$ (pivotes extremos).QuickSort con generate_potential degenera a $\Theta(N^2)$ porque la abundancia de claves repetidas (ceros) hace que el pivote sea siempre $0$ y partition (array[i] < piv_val) deje todos los ceros en un mismo lado, creando subproblemas de tamaño $0$ y $N-1$.4.
+
+Chuleta de diagnóstico rápido (errores en 10 segundos)Síntoma en terminalCausa más probableSolución inmediataundefined reference to 'log' o 'floor'Falta enlazar la librería matemática en el MakefileAñade -lm al final de la línea de enlazado del ejecutabl
+
+eundefined reference to 'partition' en exercise3search.c llama a partition, pero exercise3 no enlaza sorting.oAñade sorting.o en la regla exercise3: del Makefile
+
+Segmentation fault (core dumped)Puntero sin & (ej. pos en vez de &pos) o recursión infinita cuando pos == ipComprueba &pos y que las llamadas recursivas usen pos - 1 y pos + 1
+
+En el .log todos los tiempos son 0.0000000000El algoritmo es demasiado rápido para clock() con pocas repeticionesSube -n_times o --n_perms (por ejemplo de 10 a 1000 o 2000)
+
+Gnuplot dice Can't plot with an empty y range
+El fichero .log está vacío o mal escritoHaz head fichero.log y revisa que no haya errores de ejecución previos
+
+Gnuplot falla en fit (Singular matrix o Undefined value)Has escrito x^2 en vez de x**2 o valores iniciales demasiado grandesCambia x^2 por x**2 y pon semillas pequeñas (a = 1e-9; b = 1e-7)5. 
+
+
+Guía rápida para clavar las cuestiones teóricasCuando mires tu gráfica y tu fit.log, encaja tus números en una de estas cuatro familias:ComplejidadFórmula en Gnuplot (fit)Cuándo aparece$\Theta(\log N)$f(x) = a*log(x) + bBúsqueda binaria (bin_search) en diccionario ordenado$\Theta(N)$f(x) = a*x + bBúsqueda lineal (lin_search), autoorganizada (lin_auto_search), QuickSearch (caso medio)$\Theta(N \log N)$f(x) = a*x*log(x) + bMergeSort, QuickSort (caso medio con perm o uniform), Introsort$\Theta(N^2)$f(x) = a*x**2 + b*x + cBubbleSort, InsertSort (caso medio/peor), QuickSort con generate_potential o pivote extremo en vector ordenadoFrase plantilla para justificar el ajuste (fit.log):"Comparando los residuos en fit.log, el modelo [lineal / log-lineal / cuadrático] obtiene el menor valor de suma de cuadrados de residuos (WSSR / FIT_STDFIT) y un error relativo reducido en su coeficiente principal, superponiéndose a los puntos empíricos en todo el rango de tamaños $N$, lo que confirma experimentalmente una complejidad temporal de $\Theta(\dots)$."

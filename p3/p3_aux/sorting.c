@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <limits.h> /*  Necesario para INT_MAX y control de overflow en count_ob */
 #include <stdint.h> /*  Necesario para SIZE_MAX antes de reservar memoria auxiliar */
+#include <math.h>
 
 
 /***************************************************/
@@ -490,3 +491,102 @@ int QuickSort_mean(int* array, int ip, int iu) {
 int quicksort(int* array, int ip, int iu) {
     return QuickSort_median(array, ip, iu);
 }
+
+int quicksort_pivot(int* array, int ip, int iu, pfunc_pivot pivot) {
+    int pos, ob_part, ob_izq, ob_der, count_ob = 0;
+
+    if (!array || !pivot || ip < 0 || iu < -1) return ERR;
+    if (ip >= iu) return 0;
+
+    ob_part = partition(array, ip, iu, &pos, pivot);
+    if (ob_part == ERR) return ERR;
+    count_ob += ob_part;
+
+    ob_izq = quicksort_pivot(array, ip, pos - 1, pivot);
+    if (ob_izq == ERR) return ERR;
+    if (count_ob > INT_MAX - ob_izq) return ERR;
+    count_ob += ob_izq;
+
+    ob_der = quicksort_pivot(array, pos + 1, iu, pivot);
+    if (ob_der == ERR) return ERR;
+    if (count_ob > INT_MAX - ob_der) return ERR;
+    count_ob += ob_der;
+
+    return count_ob;
+}
+
+
+
+/*si prof = 0 entonces se cambia de qs a mergesort
+int introsort(int* tabla,int ip,int iu,pfunc_pivot pivote,int prof){
+  if (!tabla || ip < 0 || iu < -1 || !pivote)
+  {
+    return ERR;
+  }
+  if (prof <= 0){
+    return MergeSort(tabla, ip, iu);
+  }
+  
+
+  return quicksort(tabla, ip, iu, pivote);
+}
+
+int introsort1(int* array, int ip, int iu) {
+    if (!array || ip < 0 || iu < -1) return ERR;
+    if (ip >= iu) return 0;
+
+    return introsort(array, ip, iu, random_num(ip, iu), (int)floor(log((double)(iu - ip + 1)) / log(2.0)));
+}
+
+int QuickSearch(int *table, int ip, int iu, int key, int *ppos)
+{
+    int pos, ob_part, ob_rec, count_ob = 0;
+
+    if (!table || !ppos || ip < 0 || iu < -1) {
+        return ERR;
+    }
+
+    /* Caso base 1: intervalo vacio -> clave no encontrada 
+    if (ip > iu) {
+        *ppos = NOT_FOUND;
+        return 0;
+    }
+
+    /* Caso base 2: subvector de 1 elemento -> comprobamos directamente (1 OB) 
+    if (ip == iu) {
+        if (table[ip] == key) {
+            *ppos = ip;
+        } else {
+            *ppos = NOT_FOUND;
+        }
+        return 1;
+    }
+
+    /* Particionamos [ip..iu] tomando el pivote central (o pivot_median) 
+    ob_part = partition(table, ip, iu, &pos, pivot_mean);
+    if (ob_part == ERR) {
+        return ERR;
+    }
+    count_ob += ob_part;
+
+    /* Comparamos la clave buscada con el pivote colocado en pos (1 OB) 
+    if (count_ob == INT_MAX) return ERR;
+    count_ob++;
+    if (key == table[pos]) {
+        *ppos = pos;
+        return count_ob;
+    }
+
+    /* Bajamos unicamente por la mitad donde puede encontrarse key 
+    if (key < table[pos]) {
+        ob_rec = QuickSearch(table, ip, pos - 1, key, ppos);
+    } else {
+        ob_rec = QuickSearch(table, pos + 1, iu, key, ppos);
+    }
+
+    if (ob_rec == ERR) return ERR;
+    if (count_ob > INT_MAX - ob_rec) return ERR;
+    count_ob += ob_rec;
+
+    return count_ob;
+}*/

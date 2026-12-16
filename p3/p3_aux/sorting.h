@@ -32,4 +32,12 @@ int pivot_median(int* array, int ip, int iu, int* pos);
 
 int quicksort(int* array, int ip, int iu);
 
+/*
+int introsort1(int* tabla,int ip,int iu);
+int introsort(int* tabla,int ip,int iu,pfunc_pivot pivote,int prof);
+
+int QuickSearch(int *table, int ip, int iu, int key, int *ppos)
+
+*/
+
 #endif
